@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "970384345862",
+    "project_id": "twease",
+    "storage_bucket": "twease.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:970384345862:android:7cd90508f4afd40a2b6c87",
+        "android_client_info": {
+          "package_name": "com.hexxerrino.twease"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC0Q99uXJruR5GHLB6z4Xpi73pakjkjdCg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
