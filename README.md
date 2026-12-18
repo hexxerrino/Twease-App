@@ -1,50 +1,32 @@
-# Welcome to your Expo app 👋
+# Twease · Client
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Twease is a dating app for browsing profiles, making mutual matches, and chatting. The web and native clients share an Expo, React Native, and TypeScript codebase. Expo Router organizes the screens, and TanStack Query manages server data for profiles, likes, matches, and conversations.
 
-## Get started
+## Discovery deck
 
-1. Install dependencies
+The [deck hook](hooks/useProfileDeck.ts) starts with two profiles so it can display the first card and prepare the next one after a small initial response. A single fetch loop then refills the buffer in progressively larger batches. Requests exclude profiles already buffered or involved in unresolved swipes. The API also filters out recorded swipes, so the two layers cover both local and persisted state.
 
-   ```bash
-   npm install
-   ```
+The [deck screen](components/organisms/profile-deck/ProfileDeck.tsx) renders the active card and a prepared card underneath it. When both are ready, the hook appends background results to a ref and waits until the visible cards need updating before publishing the new deck to React. Keeping fetches and tail updates off the gesture path reduces waiting between cards and avoids unnecessary renders from background refills.
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```mermaid
+flowchart LR
+    A["Fetch two profiles"] --> B["Render active and next cards"]
+    A --> C["Refill the buffer in the background"]
+    B --> D["Finish swipe animation"]
+    D --> E["Advance to the next card"]
+    D --> F["Submit swipe to the API"]
+    F --> G["Apply results in swipe order"]
+    G -->|"Daily limit reached"| H["Restore the card in its original position"]
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Swipe requests can overlap. The client handles their results in gesture order, so a response that arrives early cannot reorder recovery on screen. A transient failure gives the card one more turn at the back of the deck. A daily-limit response returns it to its original position and shows when likes become available again.
 
-## Learn more
+## Live inbox and chat
 
-To learn more about developing your project with Expo, look at the following resources:
+The [WebSocket client](helpers/realtime.ts) connects while the app is active and online. Each event tells the client which data changed. Match events refresh the inbox, likes events are coalesced, and message events invalidate the conversation list and the affected conversation. TanStack Query fetches the updated data over HTTP. Reconnection uses exponential backoff with jitter and refreshes the inbox and message queries to catch up on changes missed while disconnected.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Chat history is loaded in cursor-based pages. A successful send updates the local message cache immediately, then refreshes the affected queries against the server. Android can also receive push notifications when a live connection is unavailable.
 
-## Join the community
+## Session lifecycle
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The app supports magic links, email codes, and Google sign-in where available. Browsers use HTTP-only cookies, and native clients keep tokens in Expo SecureStore. The [API client](helpers/api.ts) coordinates concurrent refreshes before retrying a request. On supported browsers, Web Locks also coordinate refresh across tabs. When the session ends, the client clears protected query data before returning to sign-in.
