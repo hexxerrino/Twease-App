@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import AuthButton from "@/components/auth/AuthButton";
+import { FormScrollView } from "@/components/molecules/form-scroll-view/FormScrollView";
 import { DiscoveryPreferencesForm } from "@/components/organisms/discovery-preferences-form/DiscoveryPreferencesForm";
 import { palette, paperStyles } from "@/components/palette";
 import { profileStyles } from "@/components/pages/profile/styles";
@@ -34,7 +35,7 @@ export default function PreferencesScreen() {
           </Pressable>
         </View>
       ) : null}
-      <ScrollView contentContainerStyle={profileStyles.content} keyboardShouldPersistTaps="handled">
+      <FormScrollView contentContainerStyle={profileStyles.content}>
         <View style={profileStyles.intro}>
           <Text accessibilityRole="header" style={paperStyles.heading}>Discovery preferences</Text>
           <Text style={profileStyles.subtitle}>Choose who appears in your deck.</Text>
@@ -59,7 +60,7 @@ export default function PreferencesScreen() {
             <AuthButton title="Try again" onPress={() => void preferences.refetch()} />
           </View>
         )}
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   );
 }

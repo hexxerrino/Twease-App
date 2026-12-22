@@ -4,7 +4,6 @@ import { editorial, palette } from "@/components/palette";
 
 export const profileStyles = StyleSheet.create({
   screen: { flex: 1 },
-  container: { flex: 1 },
   content: {
     width: "100%",
     maxWidth: 620,

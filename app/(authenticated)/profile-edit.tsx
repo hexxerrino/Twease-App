@@ -4,9 +4,6 @@ import { StatusBar } from "expo-status-bar";
 import { memo, useEffect, useState } from "react";
 import {
   Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   Text,
   TouchableOpacity,
   View,
@@ -19,6 +16,7 @@ import AuthInput from "@/components/auth/AuthInput";
 import ChangeEmailForm from "@/components/auth/ChangeEmailForm";
 import { BirthdateField } from "@/components/molecules/birthdate-field/BirthdateField";
 import { ChoiceField } from "@/components/molecules/choice-field";
+import { FormScrollView } from "@/components/molecules/form-scroll-view/FormScrollView";
 import {
   InterestField,
   MAX_INTERESTS,
@@ -78,50 +76,42 @@ export default function ProfileEditScreen() {
   return (
     <SafeAreaView style={styles.screen}>
       {focused ? <StatusBar style="dark" /> : null}
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.container}
-      >
-        {!desktop ? (
-          <View style={styles.header}>
-            <TouchableOpacity
-              accessibilityRole="button"
-              onPress={leaveEditor}
-              style={styles.backButton}
-            >
-              <Ionicons name="chevron-back" size={20} color={palette.blue} />
-              <Text style={styles.backLabel}>Back</Text>
-            </TouchableOpacity>
-          </View>
-        ) : null}
+      {!desktop ? (
+        <View style={styles.header}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={leaveEditor}
+            style={styles.backButton}
+          >
+            <Ionicons name="chevron-back" size={20} color={palette.blue} />
+            <Text style={styles.backLabel}>Back</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
 
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.intro}>
-            <Text accessibilityRole="header" style={paperStyles.heading}>
-              Edit profile
-            </Text>
-            <Text style={styles.subtitle}>
-              Add the details you’d like people to discover.
-            </Text>
-          </View>
+      <FormScrollView contentContainerStyle={styles.content}>
+        <View style={styles.intro}>
+          <Text accessibilityRole="header" style={paperStyles.heading}>
+            Edit profile
+          </Text>
+          <Text style={styles.subtitle}>
+            Add the details you’d like people to discover.
+          </Text>
+        </View>
 
-          {user && formReady ? (
-            <ProfileEditForm key={user.id} user={user} />
-          ) : !user && isError && !isFetching ? (
-            <View style={[paperStyles.sheet, styles.sheet]}>
-              <Text accessibilityLiveRegion="polite" style={styles.subtitle}>
-                Couldn’t load your profile.
-              </Text>
-              <AuthButton title="Try again" variant="outline" onPress={() => void refetch()} />
-            </View>
-          ) : (
-            <ScreenSkeleton label="Loading profile" shape="form" />
-          )}
-        </ScrollView>
-      </KeyboardAvoidingView>
+        {user && formReady ? (
+          <ProfileEditForm key={user.id} user={user} />
+        ) : !user && isError && !isFetching ? (
+          <View style={[paperStyles.sheet, styles.sheet]}>
+            <Text accessibilityLiveRegion="polite" style={styles.subtitle}>
+              Couldn’t load your profile.
+            </Text>
+            <AuthButton title="Try again" variant="outline" onPress={() => void refetch()} />
+          </View>
+        ) : (
+          <ScreenSkeleton label="Loading profile" shape="form" />
+        )}
+      </FormScrollView>
     </SafeAreaView>
   );
 }

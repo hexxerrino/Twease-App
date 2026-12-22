@@ -4,9 +4,6 @@ import { useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   Text,
   TouchableOpacity,
   View,
@@ -16,6 +13,7 @@ import AuthButton from "@/components/auth/AuthButton";
 import AuthInput from "@/components/auth/AuthInput";
 import { BirthdateField } from "@/components/molecules/birthdate-field/BirthdateField";
 import { ChoiceField } from "@/components/molecules/choice-field";
+import { FormScrollView } from "@/components/molecules/form-scroll-view/FormScrollView";
 import { paperStyles } from "@/components/palette";
 import { GENDER_OPTIONS } from "@/components/pages/profile/options";
 import { profileStyles as styles } from "@/components/pages/profile/styles";
@@ -80,74 +78,69 @@ export default function ProfileSetupScreen() {
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.intro}>
-            <Text accessibilityRole="header" style={paperStyles.heading}>Make it yours</Text>
-            <Text style={styles.subtitle}>Add the basics to start your dating profile.</Text>
-          </View>
-          <View style={[paperStyles.sheet, styles.sheet]}>
-            <View pointerEvents="none" style={[paperStyles.tape, styles.tape]} />
-            <Text accessibilityRole="header" style={styles.sectionTitle}>The basics</Text>
-            <AuthInput
-              label="Display name"
-              placeholder="The name you go by"
-              value={name}
-              onChangeText={setName}
-              error={errors.name}
-              maxLength={100}
-            />
-            <ChoiceField
-              label="Gender"
-              options={GENDER_OPTIONS}
-              value={gender}
-              onChange={setGender}
-              error={errors.gender}
-            />
-            <BirthdateField value={birthdate} onChange={setBirthdate} error={errors.birthdate} />
-            <AuthInput
-              label="A little about you · optional"
-              placeholder="What would your ideal Sunday look like?"
-              value={bio}
-              onChangeText={setBio}
-              maxLength={500}
-              multiline
-              numberOfLines={4}
-              style={styles.bio}
-            />
-            <AuthButton
-              title="Complete profile"
-              onPress={handleCompleteProfile}
-              isLoading={updateUser.isPending}
-            />
-            <TouchableOpacity
-              accessibilityRole="button"
-              disabled={updateUser.isPending}
-              style={styles.textButton}
-              onPress={async () => {
-                try {
-                  // Mark profile as skipped but not completed
-                  await updateUser.mutateAsync({
-                    profileCompleted: false,
-                    profileSkipped: true,
-                  });
-                } catch (error) {
-                  console.error("Error skipping profile setup:", error);
-                  Alert.alert(
-                    "Error",
-                    getProfileSetupErrorMessage(getErrorStatusCode(error)),
-                  );
-                }
-              }}
-            >
-              <Text style={styles.textAction}>Skip for now</Text>
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <FormScrollView contentContainerStyle={styles.content}>
+        <View style={styles.intro}>
+          <Text accessibilityRole="header" style={paperStyles.heading}>Make it yours</Text>
+          <Text style={styles.subtitle}>Add the basics to start your dating profile.</Text>
+        </View>
+        <View style={[paperStyles.sheet, styles.sheet]}>
+          <View pointerEvents="none" style={[paperStyles.tape, styles.tape]} />
+          <Text accessibilityRole="header" style={styles.sectionTitle}>The basics</Text>
+          <AuthInput
+            label="Display name"
+            placeholder="The name you go by"
+            value={name}
+            onChangeText={setName}
+            error={errors.name}
+            maxLength={100}
+          />
+          <ChoiceField
+            label="Gender"
+            options={GENDER_OPTIONS}
+            value={gender}
+            onChange={setGender}
+            error={errors.gender}
+          />
+          <BirthdateField value={birthdate} onChange={setBirthdate} error={errors.birthdate} />
+          <AuthInput
+            label="A little about you · optional"
+            placeholder="What would your ideal Sunday look like?"
+            value={bio}
+            onChangeText={setBio}
+            maxLength={500}
+            multiline
+            numberOfLines={4}
+            style={styles.bio}
+          />
+          <AuthButton
+            title="Complete profile"
+            onPress={handleCompleteProfile}
+            isLoading={updateUser.isPending}
+          />
+          <TouchableOpacity
+            accessibilityRole="button"
+            disabled={updateUser.isPending}
+            style={styles.textButton}
+            onPress={async () => {
+              try {
+                // Mark profile as skipped but not completed
+                await updateUser.mutateAsync({
+                  profileCompleted: false,
+                  profileSkipped: true,
+                });
+              } catch (error) {
+                console.error("Error skipping profile setup:", error);
+                Alert.alert(
+                  "Error",
+                  getProfileSetupErrorMessage(getErrorStatusCode(error)),
+                );
+              }
+            }}
+          >
+            <Text style={styles.textAction}>Skip for now</Text>
+          </TouchableOpacity>
+        </View>
+      </FormScrollView>
     </SafeAreaView>
   );
 }
