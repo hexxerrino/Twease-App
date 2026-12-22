@@ -1,4 +1,4 @@
-import { type InfiniteData, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
+import { type InfiniteData, queryOptions, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 
 import {
   fetchConversations,
@@ -10,12 +10,13 @@ import {
 } from "@/helpers/chat";
 import { CONVERSATIONS, conversationMessagesKey, queryClient } from "@/lib/query-client";
 
+export const conversationsQuery = queryOptions({
+  queryKey: CONVERSATIONS,
+  queryFn: ({ signal }) => fetchConversations(signal),
+});
+
 export function useConversations(enabled = true) {
-  return useQuery({
-    queryKey: CONVERSATIONS,
-    queryFn: ({ signal }) => fetchConversations(signal),
-    enabled,
-  });
+  return useQuery({ ...conversationsQuery, enabled });
 }
 
 export function useMessages(id: string) {

@@ -1,12 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Text, TouchableOpacity, View } from "react-native";
 
+import { palette } from "@/components/palette";
 import { useMarkMatchSeen, useMatches, usePendingMatchDismissals } from "@/hooks/useInbox";
 
 import { getCardStackStyle, styles } from "./styles";
 
 const MAX_VISIBLE_MATCHES = 3;
-const ACCENT_COLORS = ["#F7A6A6", "#A9C7EA", "#8FD8C5", "#D1B6E8", "#F0BE86"];
+const ACCENT_COLORS = [palette.redWash, palette.blueWash, palette.mustard];
 
 function getAccentColor(id: string): string {
   const index = [...id].reduce((total, character) => total + character.charCodeAt(0), 0);
@@ -43,13 +44,13 @@ export function MatchPopupStack() {
                 onPress={() => onDismiss(match.id)}
                 style={styles.closeButton}
               >
-                <Ionicons color="#6E6E76" name="close" size={24} />
+                <Ionicons color={palette.muted} name="close" size={24} />
               </TouchableOpacity>
 
               <View style={[styles.avatar, { backgroundColor: getAccentColor(match.id) }]}>
                 <Text style={styles.initial}>{name.slice(0, 1)}</Text>
                 <View style={styles.heartBadge}>
-                  <Ionicons color="#FFFFFF" name="heart" size={19} />
+                  <Ionicons color={palette.field} name="heart" size={19} />
                 </View>
               </View>
 

@@ -2,7 +2,9 @@ import { Redirect, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
 
+import { PageArtwork } from "@/components/atoms/page-artwork/PageArtwork";
 import AuthButton from "@/components/auth/AuthButton";
+import { palette, paperStyles } from "@/components/palette";
 import { ApiError } from "@/helpers/api";
 import { finishGoogleAndroidSignIn, finishGoogleWebSignIn } from "@/helpers/google-sign-in";
 
@@ -39,7 +41,8 @@ export function GoogleCallback({ android = false }: { android?: boolean }) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Google sign-in</Text>
+      <PageArtwork artwork="marbled" />
+      <Text accessibilityRole="header" style={[paperStyles.heading, styles.title]}>Google sign-in</Text>
       {needsAppHandoff ? (
         <>
           <Text style={styles.message}>Open the Twease Android app to complete sign-in.</Text>
@@ -55,13 +58,13 @@ export function GoogleCallback({ android = false }: { android?: boolean }) {
           <Text style={styles.message} accessibilityLiveRegion="polite">{error}</Text>
           <AuthButton title="Back to sign-in" onPress={() => setSuccess(true)} />
         </>
-      ) : <ActivityIndicator accessibilityLabel="Finishing Google sign-in" />}
+      ) : <ActivityIndicator color={palette.red} accessibilityLabel="Finishing Google sign-in" />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: "center", padding: 24, backgroundColor: "#FFFFFF" },
-  title: { color: "#333333", fontWeight: "700", fontSize: 24, textAlign: "center", marginBottom: 16 },
-  message: { color: "#555555", textAlign: "center", marginBottom: 16 },
+  container: { flex: 1, justifyContent: "center", padding: 24, backgroundColor: palette.canvas },
+  title: { fontSize: 30, textAlign: "center", marginBottom: 16 },
+  message: { color: palette.ink, textAlign: "center", marginBottom: 16 },
 });

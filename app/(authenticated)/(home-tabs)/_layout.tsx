@@ -1,28 +1,64 @@
-import { Redirect, Tabs } from "expo-router";
-import { useUserFields } from "@/hooks/useUserFields";
-import { useLikes } from "@/hooks/useInbox";
-import { useConversations } from "@/hooks/useChat";
+import { Ionicons } from "@expo/vector-icons";
+import { Tabs } from "expo-router";
+import { Platform, StyleSheet, View } from "react-native";
 
-const PROFILE_STATUS_FIELDS = ["profileCompleted", "profileSkipped"] as const;
+import { PaperBackground } from "@/components/atoms/page-artwork/PaperBackground";
+import { palette } from "@/components/palette";
+import { useDesktopBoard } from "@/hooks/useDesktopBoard";
+import { useInboxBadge } from "@/hooks/useInboxBadge";
 
 export default function HomeLayout() {
-  const { data: user } = useUserFields(PROFILE_STATUS_FIELDS);
-  const enabled = Boolean(user?.profileCompleted || user?.profileSkipped);
-  const { data: likes } = useLikes(enabled);
-  const { data: conversations } = useConversations(enabled);
-  const unseenLikes = likes?.filter((like) => like.unseen).length ?? 0;
-  const unreadMessages = conversations?.reduce((total, item) => total + item.unreadCount, 0) ?? 0;
-
-  if (!user) return null;
-  if (!user.profileCompleted && !user.profileSkipped) {
-    return <Redirect href="/profile-setup" />;
-  }
+  const desktop = useDesktopBoard();
+  const badge = useInboxBadge(!desktop);
 
   return (
-    <Tabs screenOptions={{ headerShown: false }}>
-      <Tabs.Screen name="index" />
-      <Tabs.Screen name="chats" options={{ tabBarBadge: (unseenLikes + unreadMessages) || undefined }} />
-      <Tabs.Screen name="media" />
-    </Tabs>
+    <View style={styles.scene}>
+      {desktop ? null : <PaperBackground />}
+      <Tabs
+        initialRouteName="index"
+        backBehavior={Platform.OS === "web" ? "fullHistory" : undefined}
+        tabBar={desktop ? () => null : undefined}
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: { backgroundColor: "transparent" },
+          tabBarStyle: {
+            backgroundColor: palette.paper,
+            borderTopColor: palette.line,
+          },
+          tabBarActiveTintColor: palette.red,
+          tabBarInactiveTintColor: palette.muted,
+          tabBarLabelStyle: { fontWeight: "700" },
+          tabBarBadgeStyle: {
+            backgroundColor: palette.red,
+            color: palette.field,
+          },
+        }}
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: "Discover",
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="compass-outline" color={color} size={size} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="chats"
+          options={{
+            title: "Chats",
+            tabBarBadge: badge || undefined,
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="chatbubbles-outline" color={color} size={size} />
+            ),
+          }}
+        />
+        <Tabs.Screen name="media" options={{ href: null }} />
+      </Tabs>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  scene: { flex: 1, backgroundColor: palette.canvas },
+});

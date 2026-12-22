@@ -1,6 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Text, TouchableOpacity, View } from "react-native";
 
+import { palette } from "@/components/palette";
+
 import { styles } from "./styles";
 
 interface LimitReachedPopupProps {
@@ -21,7 +23,7 @@ export function LimitReachedPopup({ resetsAt, onDismiss }: LimitReachedPopupProp
       <View style={styles.backdrop} />
       <View style={styles.card}>
         <View style={styles.iconContainer}>
-          <Ionicons color="#FF5B67" name="hourglass-outline" size={38} />
+          <Ionicons color={palette.red} name="hourglass-outline" size={38} />
         </View>
 
         <Text style={styles.eyebrow}>THAT&apos;S ALL FOR TODAY</Text>

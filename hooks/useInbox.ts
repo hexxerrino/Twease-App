@@ -1,4 +1,4 @@
-import { useMutation, useMutationState, useQuery } from "@tanstack/react-query";
+import { queryOptions, useMutation, useMutationState, useQuery } from "@tanstack/react-query";
 
 import {
   fetchLikes,
@@ -11,12 +11,15 @@ import { LIKES, MATCHES, queryClient } from "@/lib/query-client";
 
 const MARK_MATCH_SEEN = [...MATCHES, "seen"] as const;
 
+export const matchesQuery = queryOptions({ queryKey: MATCHES, queryFn: fetchMatches });
+export const likesQuery = queryOptions({ queryKey: LIKES, queryFn: fetchLikes });
+
 export function useMatches() {
-  return useQuery({ queryKey: MATCHES, queryFn: fetchMatches });
+  return useQuery(matchesQuery);
 }
 
 export function useLikes(enabled = true) {
-  return useQuery({ queryKey: LIKES, queryFn: fetchLikes, enabled });
+  return useQuery({ ...likesQuery, enabled });
 }
 
 export function useMarkMatchSeen() {

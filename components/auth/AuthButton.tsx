@@ -7,6 +7,8 @@ import {
   TouchableOpacityProps 
 } from 'react-native';
 
+import { palette } from '@/components/palette';
+
 interface AuthButtonProps extends TouchableOpacityProps {
   title: string;
   isLoading?: boolean;
@@ -43,6 +45,8 @@ const AuthButton: React.FC<AuthButtonProps> = ({
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityState={{ busy: isLoading, disabled: disabled || isLoading }}
       style={[
         styles.button,
         getButtonStyle(),
@@ -53,7 +57,7 @@ const AuthButton: React.FC<AuthButtonProps> = ({
       {...props}
     >
       {isLoading ? (
-        <ActivityIndicator color={variant === 'outline' ? '#FF6B6B' : '#FFFFFF'} />
+        <ActivityIndicator color={variant === 'outline' ? palette.red : palette.field} />
       ) : (
         <Text style={[getTextStyle(), disabled && styles.disabledText]}>{title}</Text>
       )}
@@ -63,40 +67,41 @@ const AuthButton: React.FC<AuthButtonProps> = ({
 
 const styles = StyleSheet.create({
   button: {
-    height: 50,
-    borderRadius: 25,
+    minHeight: 50,
+    paddingVertical: 9,
+    borderRadius: 4,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 20,
     marginVertical: 10,
   },
   primaryButton: {
-    backgroundColor: '#FF6B6B',
+    backgroundColor: palette.red,
   },
   secondaryButton: {
-    backgroundColor: '#4ECDC4',
+    backgroundColor: palette.blue,
   },
   outlineButton: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: '#FF6B6B',
+    borderColor: palette.red,
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: palette.field,
     fontSize: 16,
     fontWeight: '600',
   },
   outlineButtonText: {
-    color: '#FF6B6B',
+    color: palette.red,
     fontSize: 16,
     fontWeight: '600',
   },
   disabledButton: {
-    backgroundColor: '#E0E0E0',
-    borderColor: '#E0E0E0',
+    backgroundColor: palette.canvas,
+    borderColor: palette.canvas,
   },
   disabledText: {
-    color: '#A0A0A0',
+    color: palette.muted,
   },
 });
 

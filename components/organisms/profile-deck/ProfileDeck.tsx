@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
 
+import { palette } from "@/components/palette";
 import { RoundIconButton } from "@/components/atoms/round-icon-button";
 import { EmptyProfileDeck } from "@/components/molecules/empty-profile-deck";
 import { LimitReachedPopup } from "@/components/organisms/limit-reached-popup";
@@ -33,14 +34,15 @@ export function ProfileDeck() {
   return (
     <View style={styles.container}>
       <View style={styles.deck}>
+        <View pointerEvents="none" style={styles.backing} />
         {isLoading ? (
           <View style={styles.centered}>
-            <ActivityIndicator color="#FF5B67" size="large" />
+            <ActivityIndicator color={palette.red} size="large" />
             <Text style={styles.stateText}>Finding people near you…</Text>
           </View>
         ) : error ? (
           <View style={styles.centered}>
-            <Ionicons name="cloud-offline-outline" size={42} color="#6E6E76" />
+            <Ionicons name="cloud-offline-outline" size={42} color={palette.muted} />
             <Text style={styles.stateTitle}>Couldn&apos;t load profiles</Text>
             <Text style={styles.stateText}>
               {getProfileDeckErrorMessage(getErrorStatusCode(error))}
@@ -80,14 +82,14 @@ export function ProfileDeck() {
         <View style={styles.actions}>
           <RoundIconButton
             accessibilityLabel="Pass"
-            color="#606B85"
+            color={palette.blue}
             icon="close"
             onPress={() => initSwipe("left")}
             variant="pass"
           />
           <RoundIconButton
             accessibilityLabel="Like"
-            color="#FF5B67"
+            color={palette.field}
             icon="heart"
             onPress={() => initSwipe("right")}
             variant="like"

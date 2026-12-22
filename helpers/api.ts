@@ -1,7 +1,7 @@
-import Constants from "expo-constants";
-import { Platform } from "react-native";
 import { authTokenStorage } from "@/helpers/auth-token-storage";
 import { handleSessionEnd } from "@/helpers/query-cache";
+import Constants from "expo-constants";
+import { Platform } from "react-native";
 
 export type RefreshResult = "refreshed" | "rejected" | "unavailable";
 const CLIENT_TYPE = Platform.OS === "web" ? "web" : "native";
@@ -16,7 +16,9 @@ let logoutPromise: Promise<void> | null = null;
 const activeRequests = new Set<Promise<Response>>();
 
 function getSessionLocks() {
-  return Platform.OS === "web" && typeof navigator !== "undefined" ? navigator.locks : undefined;
+  return Platform.OS === "web" && typeof navigator !== "undefined"
+    ? navigator.locks
+    : undefined;
 }
 
 export class SessionUnavailableError extends Error {
@@ -91,7 +93,10 @@ export async function storeResponseTokens(response: Response): Promise<void> {
   await authTokenStorage.set(data.access_token, data.refresh_token);
 }
 
-export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+export async function apiFetch(
+  path: string,
+  init: RequestInit = {},
+): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set("X-Client-Type", CLIENT_TYPE);
 
@@ -139,18 +144,21 @@ async function refreshSession(): Promise<RefreshResult> {
     try {
       const previousVersion = authTokenStorage.getWebSessionVersion();
 
-      return await locks.request(SESSION_LOCK, async (): Promise<RefreshResult> => {
-        const currentVersion = authTokenStorage.getWebSessionVersion();
-        if (currentVersion === null) {
-          await handleSessionEnd("expired");
+      return await locks.request(
+        SESSION_LOCK,
+        async (): Promise<RefreshResult> => {
+          const currentVersion = authTokenStorage.getWebSessionVersion();
+          if (currentVersion === null) {
+            await handleSessionEnd("expired");
 
-          return "rejected";
-        }
+            return "rejected";
+          }
 
-        if (currentVersion !== previousVersion) return "refreshed";
+          if (currentVersion !== previousVersion) return "refreshed";
 
-        return runRefresh();
-      });
+          return runRefresh();
+        },
+      );
     } catch {
       return "unavailable";
     }
@@ -211,11 +219,15 @@ export async function authApiFetch(
 ): Promise<Response> {
   const locks = getSessionLocks();
   if (locks) {
-    return locks.request(REQUEST_LOCK, { mode: "shared", ifAvailable: true }, (lock) => {
-      if (!lock) throw new Error("Sign-out is in progress.");
+    return locks.request(
+      REQUEST_LOCK,
+      { mode: "shared", ifAvailable: true },
+      (lock) => {
+        if (!lock) throw new Error("Sign-out is in progress.");
 
-      return sendAuthenticatedRequest(path, init);
-    });
+        return sendAuthenticatedRequest(path, init);
+      },
+    );
   }
 
   if (logoutPromise) throw new Error("Sign-out is in progress.");
@@ -235,23 +247,14 @@ async function sendAuthenticatedRequest(
 ): Promise<Response> {
   const hasAccessToken = await authTokenStorage.hasAccessToken();
   if (!hasAccessToken) {
-    return fetchAfterRefresh(
-      path,
-      init,
-      unauthorizedResponse(),
-      "missing",
-    );
+    return fetchAfterRefresh(path, init, unauthorizedResponse(), "missing");
   }
 
   const accessToken = await authTokenStorage.getAccessToken();
-  const webSessionVersion = CLIENT_TYPE === "web"
-    ? authTokenStorage.getWebSessionVersion()
-    : null;
+  const webSessionVersion =
+    CLIENT_TYPE === "web" ? authTokenStorage.getWebSessionVersion() : null;
 
-  const response = await apiFetch(
-    path,
-    withAccessToken(init, accessToken),
-  );
+  const response = await apiFetch(path, withAccessToken(init, accessToken));
 
   if (response.status !== 401) return response;
 
@@ -293,15 +296,17 @@ async function finishLogout(): Promise<void> {
 export function signOut(): Promise<void> {
   const locks = getSessionLocks();
   if (locks) {
-    return locks.request(LOGOUT_LOCK, () => locks.request(REQUEST_LOCK, async () => {
-      if (authTokenStorage.getWebSessionVersion() === null) {
-        await handleSessionEnd("logout");
+    return locks.request(LOGOUT_LOCK, () =>
+      locks.request(REQUEST_LOCK, async () => {
+        if (authTokenStorage.getWebSessionVersion() === null) {
+          await handleSessionEnd("logout");
 
-        return;
-      }
+          return;
+        }
 
-      await finishLogout();
-    }));
+        await finishLogout();
+      }),
+    );
   }
 
   if (logoutPromise) return logoutPromise;

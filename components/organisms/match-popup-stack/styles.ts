@@ -1,5 +1,7 @@
 import { StyleSheet, type ViewStyle } from "react-native";
 
+import { editorial, palette } from "@/components/palette";
+
 export function getCardStackStyle(depth: number, index: number): ViewStyle {
   return {
     transform: [
@@ -22,7 +24,7 @@ export const styles = StyleSheet.create({
     zIndex: 20,
   },
   backdrop: {
-    backgroundColor: "rgba(24, 20, 28, 0.62)",
+    backgroundColor: "rgba(50, 39, 34, 0.58)",
     bottom: 0,
     left: 0,
     position: "absolute",
@@ -38,14 +40,16 @@ export const styles = StyleSheet.create({
   },
   card: {
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 26,
+    backgroundColor: palette.paper,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: palette.line,
     elevation: 10,
     paddingBottom: 24,
     paddingHorizontal: 28,
     paddingTop: 32,
     position: "absolute",
-    shadowColor: "#000000",
+    shadowColor: palette.shadow,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.2,
     shadowRadius: 18,
@@ -62,8 +66,9 @@ export const styles = StyleSheet.create({
   },
   avatar: {
     alignItems: "center",
-    borderColor: "#FFFFFF",
-    borderRadius: 56,
+    borderColor: palette.paper,
+    borderRadius: 5,
+    transform: [{ rotate: "-5deg" }],
     borderWidth: 4,
     height: 112,
     justifyContent: "center",
@@ -71,14 +76,14 @@ export const styles = StyleSheet.create({
     width: 112,
   },
   initial: {
-    color: "#FFFFFF",
+    color: palette.blue,
     fontSize: 52,
-    fontWeight: "800",
+    fontFamily: editorial,
   },
   heartBadge: {
     alignItems: "center",
-    backgroundColor: "#FF5B67",
-    borderColor: "#FFFFFF",
+    backgroundColor: palette.red,
+    borderColor: palette.paper,
     borderRadius: 18,
     borderWidth: 3,
     bottom: -4,
@@ -89,41 +94,41 @@ export const styles = StyleSheet.create({
     width: 36,
   },
   eyebrow: {
-    color: "#FF5B67",
+    color: palette.red,
     fontSize: 13,
     fontWeight: "800",
     letterSpacing: 1.5,
   },
   title: {
-    color: "#25232A",
-    fontSize: 24,
-    fontWeight: "800",
+    color: palette.ink,
+    fontSize: 27,
+    fontFamily: editorial,
     lineHeight: 30,
     marginTop: 8,
     textAlign: "center",
   },
   message: {
-    color: "#6E6E76",
+    color: palette.muted,
     lineHeight: 21,
     marginTop: 10,
     textAlign: "center",
   },
   continueButton: {
     alignItems: "center",
-    backgroundColor: "#FF5B67",
-    borderRadius: 22,
+    backgroundColor: palette.red,
+    borderRadius: 4,
     marginTop: 22,
     paddingHorizontal: 28,
     paddingVertical: 12,
     width: "100%",
   },
   continueButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 15,
     fontWeight: "700",
   },
   pendingText: {
-    color: "#8A8790",
+    color: palette.muted,
     fontSize: 12,
     marginTop: 11,
   },

@@ -30,3 +30,19 @@ Chat history is loaded in cursor-based pages. A successful send updates the loca
 ## Session lifecycle
 
 The app supports magic links, email codes, and Google sign-in where available. Browsers use HTTP-only cookies, and native clients keep tokens in Expo SecureStore. The [API client](helpers/api.ts) coordinates concurrent refreshes before retrying a request. On supported browsers, Web Locks also coordinate refresh across tabs. When the session ends, the client clears protected query data before returning to sign-in.
+
+## Scrapbook design
+
+Twease uses cream paper and tan backing with terracotta for primary actions, ink blue for secondary actions, and muted mustard for tape and accents. Serif headings give the screens an editorial feel. Photo corners, stamps, stitching and short shadows create the scrapbook effect around a consistent reading order. Adobe’s warm earth-tone guidance informed the palette. The primary red on cream and ink-blue on cream combinations meet the WCAG AA minimum for normal text. [Adobe color theory](https://www.adobe.com/uk/creativecloud/design/discover/color-theory.html) · [W3C contrast minimum](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum)
+
+| Profile information | UX in this branch |
+| --- | --- |
+| Display name, gender and date of birth | Keep setup short. Use labeled day, month and year fields for direct entry, with a calendar available after entering a year and month. Discovery displays age. |
+| City, height, work and education | Offer optional context. Use short text fields and a numeric height field with the unit in its label. |
+| Dating intent | Use a visible single-choice list and give the saved intent a prominent spot on the profile card. |
+| Bio and interests | Offer a writing prompt in the bio and a mix of suggested and custom interest tags. |
+| Pronouns, profile prompts and lifestyle details | Candidates for future work with explicit visibility controls for sensitive information. These would need profile data support. |
+
+Bumble groups optional context into profile badges and makes intentions editable. Hinge uses prompts to help people start conversations and provides visibility choices for some identity fields. Twease uses its existing bio and interest data for conversation starters. [Bumble profile badges](https://bumble.com/en/the-buzz/bumble-badges) · [Bumble dating intentions](https://support.bumble.com/hc/en-us/articles/30702563597597-Updating-your-dating-intentions) · [Hinge prompts](https://hinge.co/newsroom/prompt-feedback) · [Hinge profile visibility](https://help.hinge.co/hc/en-us/articles/36311196515731-Gender-and-Sexuality-on-Profiles)
+
+Date-of-birth inputs follow the memorable-date pattern. The discovery age slider also accepts direct minimum and maximum values for precise and non-drag input. [USWDS memorable date](https://designsystem.digital.gov/components/memorable-date/) · [W3C dragging movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements)
