@@ -1,17 +1,20 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
   useEffect,
+  useEffectEvent,
   useMemo,
   useState,
 } from "react";
 import {
   Animated,
-  Dimensions,
+  Easing,
   PanResponder,
-  ScrollView,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
+
+import { palette, paperStyles } from "@/components/palette";
 
 import type {
   DeckProfile,
@@ -20,12 +23,9 @@ import type {
 } from "@/helpers/discovery";
 
 import { styles } from "./styles";
+import { CrumpledPaper, PaperCreases, SwipeCheck } from "./SwipeArtwork";
 
-const ACCENT_COLORS = ["#F7A6A6", "#A9C7EA", "#8FD8C5", "#D1B6E8", "#F0BE86"];
-const SCREEN_WIDTH = Dimensions.get("window").width;
-const SWIPE_THRESHOLD = Math.min(120, SCREEN_WIDTH * 0.3);
-const OFFSCREEN_DISTANCE = SCREEN_WIDTH * 1.4;
-
+const ACCENT_COLORS = [palette.redWash, palette.blueWash, "#E4DDC1", "#ECD2AA"];
 type Direction = Swipe["direction"];
 
 function getAccentColor(id: string): string {
@@ -47,19 +47,8 @@ function formatRelationshipGoal(value: string | null): string | null {
   return labels[value] ?? value;
 }
 
-function getInitialPosition(animation: ProfileAnimation) {
-  const direction = animation?.type === "return"
-    ? animation.direction
-    : null;
-
-  return {
-    x: direction === "right"
-      ? OFFSCREEN_DISTANCE
-      : direction === "left"
-        ? -OFFSCREEN_DISTANCE
-        : 0,
-    y: direction ? 20 : 0,
-  };
+function getExitPosition(direction: Direction, distance: number) {
+  return { x: direction === "right" ? distance : -distance, y: 20 };
 }
 
 interface ProfileCardProps {
@@ -84,32 +73,31 @@ export function ProfileCard({
   underlay = false,
 }: ProfileCardProps) {
   const relationshipGoal = formatRelationshipGoal(profile.relationshipGoal);
-  const [position] = useState(
-    () => new Animated.ValueXY(getInitialPosition(profile.animation)),
-  );
+  const { width } = useWindowDimensions();
+  const swipeThreshold = Math.max(1, Math.min(120, width * 0.3));
+  const exitDistance = Math.max(swipeThreshold + 1, width * 1.4);
+  const [position] = useState(() => new Animated.ValueXY(
+    profile.animation?.type === "return"
+      ? getExitPosition(profile.animation.direction, exitDistance)
+      : { x: 0, y: 0 },
+  ));
+
+  const exitPosition = useEffectEvent((direction: Direction) => getExitPosition(direction, exitDistance));
 
   useEffect(() => {
     if (!profile.animation) return;
 
     const animationState = profile.animation;
+    const returning = animationState.type === "return";
+    const target = exitPosition(animationState.direction);
+    if (returning) position.setValue(target);
 
-    const animation = animationState.type === "swipe"
-      ? Animated.timing(position, {
-          toValue: {
-            x: animationState.direction === "right"
-              ? OFFSCREEN_DISTANCE
-              : -OFFSCREEN_DISTANCE,
-            y: 20,
-          },
-          duration: 220,
-          useNativeDriver: true,
-        })
-      : Animated.spring(position, {
-          toValue: { x: 0, y: 0 },
-          bounciness: 7,
-          speed: 18,
-          useNativeDriver: true,
-        });
+    const animation = Animated.timing(position, {
+      toValue: returning ? { x: 0, y: 0 } : target,
+      duration: returning ? 470 : 330,
+      easing: returning ? Easing.out(Easing.quad) : Easing.in(Easing.quad),
+      useNativeDriver: true,
+    });
 
     animation.start(({ finished }) => {
       if (finished) {
@@ -129,121 +117,169 @@ export function ProfileCard({
     profile.id,
   ]);
 
-  const panResponder = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, gesture) => (
-      !underlay
-      && profile.animation === null
-      && Math.abs(gesture.dx) > 8
-      && Math.abs(gesture.dx) > Math.abs(gesture.dy)
-    ),
-    onPanResponderMove: Animated.event(
-      [null, { dx: position.x, dy: position.y }],
-      { useNativeDriver: false },
-    ),
-    onPanResponderRelease: (_, gesture) => {
-      if (gesture.dx > SWIPE_THRESHOLD) {
-        onSwipeRequested?.("right");
-      } else if (gesture.dx < -SWIPE_THRESHOLD) {
-        onSwipeRequested?.("left");
-      } else {
-        Animated.spring(position, {
-          toValue: { x: 0, y: 0 },
-          friction: 5,
-          useNativeDriver: true,
-        }).start();
-      }
-    },
-    onPanResponderTerminate: () => {
+  const panResponder = useMemo(() => {
+    function resetDrag() {
       Animated.spring(position, {
         toValue: { x: 0, y: 0 },
-        friction: 5,
+        friction: 6,
+        overshootClamping: true,
         useNativeDriver: true,
       }).start();
-    },
-  }), [
-    onSwipeRequested,
-    position,
-    profile.animation,
-    underlay,
-  ]);
+    }
 
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gesture) => (
+        !underlay
+        && profile.animation === null
+        && Math.abs(gesture.dx) > 8
+        && Math.abs(gesture.dx) > Math.abs(gesture.dy)
+      ),
+      onPanResponderMove: Animated.event(
+        [null, { dx: position.x, dy: position.y }],
+        { useNativeDriver: false },
+      ),
+      onPanResponderRelease: (_, gesture) => {
+        if (gesture.dx > swipeThreshold) {
+          onSwipeRequested?.("right");
+        } else if (gesture.dx < -swipeThreshold) {
+          onSwipeRequested?.("left");
+        } else {
+          resetDrag();
+        }
+      },
+      onPanResponderTerminate: resetDrag,
+    });
+  }, [onSwipeRequested, position, profile.animation, swipeThreshold, underlay]);
+
+  // Position drives both the card and the artwork, so dragging back or restoring a card reverses the effect.
+  const translateX = position.x.interpolate({
+    inputRange: [-exitDistance, -swipeThreshold, 0, swipeThreshold, exitDistance],
+    outputRange: [-exitDistance, -swipeThreshold * 0.51, 0, swipeThreshold * 0.51, exitDistance],
+  });
   const rotate = position.x.interpolate({
-    inputRange: [-SCREEN_WIDTH, 0, SCREEN_WIDTH],
-    outputRange: ["-12deg", "0deg", "12deg"],
+    inputRange: [-swipeThreshold, 0, swipeThreshold],
+    outputRange: ["-9deg", "0deg", "7deg"],
     extrapolate: "clamp",
   });
-  const likeOpacity = position.x.interpolate({
-    inputRange: [0, SWIPE_THRESHOLD],
+  const checkProgress = position.x.interpolate({
+    inputRange: [0, swipeThreshold],
     outputRange: [0, 1],
     extrapolate: "clamp",
   });
-  const passOpacity = position.x.interpolate({
-    inputRange: [-SWIPE_THRESHOLD, 0],
+  const crushProgress = position.x.interpolate({
+    inputRange: [-swipeThreshold, 0],
     outputRange: [1, 0],
     extrapolate: "clamp",
+  });
+  const sheetOpacity = crushProgress.interpolate({
+    inputRange: [0, 0.7, 0.96],
+    outputRange: [1, 1, 0],
+    extrapolate: "clamp",
+  });
+  const contentOpacity = crushProgress.interpolate({
+    inputRange: [0, 0.24, 0.8],
+    outputRange: [1, 1, 0],
+    extrapolate: "clamp",
+  });
+  const scaleX = crushProgress.interpolate({
+    inputRange: [0, 0.55, 1],
+    outputRange: [1, 0.67, 0.26],
+  });
+  const scaleY = crushProgress.interpolate({
+    inputRange: [0, 0.55, 1],
+    outputRange: [1, 0.52, 0.15],
+  });
+  const skew = crushProgress.interpolate({
+    inputRange: [0, 0.62, 1],
+    outputRange: ["0deg", "-10deg", "-5deg"],
   });
 
   return (
     <Animated.View
       {...(underlay ? {} : panResponder.panHandlers)}
+      accessibilityElementsHidden={underlay}
+      importantForAccessibility={underlay ? "no-hide-descendants" : "auto"}
+      aria-hidden={underlay || undefined}
       pointerEvents={underlay ? "none" : "auto"}
       style={[
         styles.container,
         underlay && styles.underlayContainer,
-        { transform: [...position.getTranslateTransform(), { rotate }] },
+        { transform: [{ translateX }, { translateY: position.y }, { rotate }] },
       ]}
     >
-      <Animated.View
-        style={[styles.decisionLabel, styles.likeLabel, { opacity: likeOpacity }]}
-      >
-        <Text style={styles.likeLabelText}>LIKE</Text>
-      </Animated.View>
-      <Animated.View
-        style={[styles.decisionLabel, styles.passLabel, { opacity: passOpacity }]}
-      >
-        <Text style={styles.passLabelText}>PASS</Text>
-      </Animated.View>
-      <View style={[styles.card, underlay && styles.underlayCard]}>
-        <View style={[styles.hero, { backgroundColor: getAccentColor(profile.id) }]}>
-          <Text style={styles.initials}>{profile.name.slice(0, 1)}</Text>
-          <Text style={styles.photoNote}>Photos coming later</Text>
-        </View>
-        <ScrollView style={styles.details} showsVerticalScrollIndicator={false}>
-          <View style={styles.nameRow}>
-            <Text style={styles.name}>{profile.name}, {profile.age}</Text>
-            <Ionicons name="checkmark-circle" color="#4A90E2" size={21} />
-          </View>
-          {profile.location ? (
-            <Text style={styles.detailLine}>
-              <Ionicons name="location-outline" size={15} /> {profile.location}
-            </Text>
-          ) : null}
-          {profile.occupation ? (
-            <Text style={styles.detailLine}>
-              <Ionicons name="briefcase-outline" size={15} /> {profile.occupation}
-            </Text>
-          ) : null}
-          {profile.education ? (
-            <Text style={styles.detailLine}>
-              <Ionicons name="school-outline" size={15} /> {profile.education}
-            </Text>
-          ) : null}
-          {profile.heightCm ? (
-            <Text style={styles.detailLine}>
-              <Ionicons name="resize-outline" size={15} /> {profile.heightCm} cm
-            </Text>
-          ) : null}
-          {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
-          <View style={styles.tags}>
-            {profile.interests.map((interest) => (
-              <View key={interest} style={styles.tag}>
-                <Text style={styles.tagText}>{interest}</Text>
+      <Animated.View style={[styles.sheet, { opacity: sheetOpacity, transform: [{ scaleX }, { scaleY }, { skewX: skew }] }]}>
+        {!underlay ? <View pointerEvents="none" style={[paperStyles.tape, styles.tape]} /> : null}
+        <View style={[paperStyles.sheet, styles.card, underlay && styles.underlayCard]}>
+          <Animated.ScrollView style={{ opacity: contentOpacity }} contentContainerStyle={styles.details}>
+            <View
+              aria-hidden
+              importantForAccessibility="no-hide-descendants"
+              style={[styles.hero, { backgroundColor: getAccentColor(profile.id) }]}
+            >
+              <View style={styles.paint} />
+              <View style={styles.photoCorner} />
+              <View style={[styles.photoCorner, styles.bottomCorner]} />
+              <Text style={styles.initials}>{[...profile.name.trim()][0]?.toLocaleUpperCase()}</Text>
+              <View style={styles.postmark}>
+                <Ionicons name="heart-outline" size={27} color={palette.red} />
               </View>
-            ))}
-          </View>
-          {relationshipGoal ? <Text style={styles.goal}>{relationshipGoal}</Text> : null}
-        </ScrollView>
-      </View>
+              <View style={styles.postmarkLines}>
+                <View style={styles.postmarkLine} />
+                <View style={styles.postmarkLine} />
+                <View style={styles.postmarkLine} />
+              </View>
+            </View>
+            <Text accessibilityRole="header" style={styles.name}>{profile.name}, {profile.age}</Text>
+            {profile.location ? (
+              <Text style={styles.detailLine}>
+                <Ionicons name="location-outline" size={15} /> {profile.location}
+              </Text>
+            ) : null}
+            {relationshipGoal ? (
+              <View style={styles.goal}>
+                <Ionicons name="heart-outline" color={palette.red} size={16} />
+                <Text style={styles.goalText}>{relationshipGoal}</Text>
+              </View>
+            ) : null}
+            {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
+            {profile.interests.length ? (
+              <View style={styles.tags}>
+                {profile.interests.map((interest) => (
+                  <View key={interest} style={styles.tag}>
+                    <Text style={styles.tagText}>{interest}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            {profile.occupation || profile.education || profile.heightCm ? (
+              <View style={styles.basics}>
+                {profile.occupation ? (
+                  <Text style={styles.detailLine}>
+                    <Ionicons name="briefcase-outline" size={15} /> {profile.occupation}
+                  </Text>
+                ) : null}
+                {profile.education ? (
+                  <Text style={styles.detailLine}>
+                    <Ionicons name="school-outline" size={15} /> {profile.education}
+                  </Text>
+                ) : null}
+                {profile.heightCm ? (
+                  <Text style={styles.detailLine}>
+                    <Ionicons name="resize-outline" size={15} /> {profile.heightCm} cm
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+          </Animated.ScrollView>
+          {!underlay ? <PaperCreases progress={crushProgress} /> : null}
+        </View>
+      </Animated.View>
+      {!underlay ? (
+        <>
+          <CrumpledPaper progress={crushProgress} />
+          <SwipeCheck progress={checkProgress} />
+        </>
+      ) : null}
     </Animated.View>
   );
 }

@@ -1,29 +1,37 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import {
   Alert,
-  KeyboardAvoidingView,
-  Platform,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
+import { ScreenSkeleton } from "@/components/atoms/screen-skeleton/ScreenSkeleton";
 import AuthButton from "@/components/auth/AuthButton";
 import AuthInput from "@/components/auth/AuthInput";
 import ChangeEmailForm from "@/components/auth/ChangeEmailForm";
+import { BirthdateField } from "@/components/molecules/birthdate-field/BirthdateField";
 import { ChoiceField } from "@/components/molecules/choice-field";
+import { FormScrollView } from "@/components/molecules/form-scroll-view/FormScrollView";
 import {
-  getErrorMessages,
-  getErrorStatusCode,
-} from "@/error-messages";
+  InterestField,
+  MAX_INTERESTS,
+} from "@/components/molecules/interest-field/InterestField";
+import {
+  GENDER_OPTIONS,
+  RELATIONSHIP_OPTIONS,
+} from "@/components/pages/profile/options";
+import { profileStyles as styles } from "@/components/pages/profile/styles";
+import { palette, paperStyles } from "@/components/palette";
+import { getErrorMessages, getErrorStatusCode } from "@/error-messages";
 import { signOut } from "@/helpers/auth";
-import { isValidName } from "@/helpers/validation";
+import type { User } from "@/helpers/user";
+import { isValidName, normalizeBirthdate } from "@/helpers/validation";
+import { useDesktopBoard } from "@/hooks/useDesktopBoard";
 import { useUpdateCurrentUser } from "@/hooks/useUpdateCurrentUser";
 import { useUserFields } from "@/hooks/useUserFields";
 
@@ -43,84 +51,155 @@ const PROFILE_FIELDS = [
   "relationshipGoal",
   "heightCm",
   "interests",
-  "profileCompleted",
-  "profileSkipped",
 ] as const;
 
-const GENDER_OPTIONS = [
-  { label: "Woman", value: "female" },
-  { label: "Man", value: "male" },
-  { label: "Non-binary", value: "non-binary" },
-  { label: "Prefer not to say", value: "not-specified" },
-];
-
-const RELATIONSHIP_OPTIONS = [
-  { label: "Long-term relationship", value: "long-term" },
-  { label: "Short-term, open to long", value: "short-term-open-long" },
-  { label: "Friendship", value: "friendship" },
-  { label: "Still figuring it out", value: "figuring-out" },
-];
+type ProfileUser = Pick<User, (typeof PROFILE_FIELDS)[number]>;
 
 export default function ProfileEditScreen() {
   const router = useRouter();
-  const { data: user } = useUserFields(PROFILE_FIELDS);
-  const updateUser = useUpdateCurrentUser();
-  const initialized = useRef(false);
-  const [name, setName] = useState("");
-  const [bio, setBio] = useState("");
-  const [gender, setGender] = useState("");
-  const [birthdate, setBirthdate] = useState("");
-  const [location, setLocation] = useState("");
-  const [occupation, setOccupation] = useState("");
-  const [education, setEducation] = useState("");
-  const [relationshipGoal, setRelationshipGoal] = useState("");
-  const [heightCm, setHeightCm] = useState("");
-  const [interests, setInterests] = useState("");
+  const focused = useIsFocused();
+  const desktop = useDesktopBoard();
+  const leaveEditor = () =>
+    router.canGoBack() ? router.back() : router.replace("/");
+  const { data: user, isError, isFetching, refetch } = useUserFields(PROFILE_FIELDS);
+  const [formReady, setFormReady] = useState(false);
 
   useEffect(() => {
-    if (!user || initialized.current) return;
+    // On a cold open, give the screen shell a frame before mounting the inputs.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setFormReady(true));
+    });
 
-    setName(user.name ?? "");
-    setBio(user.bio ?? "");
-    setGender(user.gender ?? "");
-    setBirthdate(user.birthdate ?? "");
-    setLocation(user.location ?? "");
-    setOccupation(user.occupation ?? "");
-    setEducation(user.education ?? "");
-    setRelationshipGoal(user.relationshipGoal ?? "");
-    setHeightCm(user.heightCm?.toString() ?? "");
-    setInterests(user.interests.join(", "));
-    initialized.current = true;
-  }, [user]);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      {focused ? <StatusBar style="dark" /> : null}
+      {!desktop ? (
+        <View style={styles.header}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={leaveEditor}
+            style={styles.backButton}
+          >
+            <Ionicons name="chevron-back" size={20} color={palette.blue} />
+            <Text style={styles.backLabel}>Back</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      <FormScrollView contentContainerStyle={styles.content}>
+        <View style={styles.intro}>
+          <Text accessibilityRole="header" style={paperStyles.heading}>
+            Edit profile
+          </Text>
+          <Text style={styles.subtitle}>
+            Add the details you’d like people to discover.
+          </Text>
+        </View>
+
+        {user && formReady ? (
+          <ProfileEditForm key={user.id} user={user} />
+        ) : !user && isError && !isFetching ? (
+          <View style={[paperStyles.sheet, styles.sheet]}>
+            <Text accessibilityLiveRegion="polite" style={styles.subtitle}>
+              Couldn’t load your profile.
+            </Text>
+            <AuthButton title="Try again" variant="outline" onPress={() => void refetch()} />
+          </View>
+        ) : (
+          <ScreenSkeleton label="Loading profile" shape="form" />
+        )}
+      </FormScrollView>
+    </SafeAreaView>
+  );
+}
+
+type ProfileDraft = {
+  name: string;
+  bio: string;
+  gender: string;
+  birthdate: string;
+  location: string;
+  occupation: string;
+  education: string;
+  relationshipGoal: string;
+  heightCm: string;
+  interests: string[];
+};
+
+const ProfileEditForm = memo(function ProfileEditForm({ user }: { user: ProfileUser }) {
+  const updateUser = useUpdateCurrentUser();
+  // Keep untouched fields in sync with the query while the editor is preloaded.
+  const [draft, setDraft] = useState<Partial<ProfileDraft>>({});
+  const {
+    name = user.name ?? "",
+    bio = user.bio ?? "",
+    gender = user.gender ?? "",
+    birthdate = user.birthdate ?? "",
+    location = user.location ?? "",
+    occupation = user.occupation ?? "",
+    education = user.education ?? "",
+    relationshipGoal = user.relationshipGoal ?? "",
+    heightCm = user.heightCm?.toString() ?? "",
+    interests = user.interests,
+  } = draft;
+  const [interestDraft, setInterestDraft] = useState("");
+  const [errors, setErrors] = useState<{
+    name?: string;
+    gender?: string;
+    birthdate?: string;
+    height?: string;
+  }>({});
+
+  const changeField = <Field extends keyof ProfileDraft>(field: Field, value: ProfileDraft[Field]) => {
+    setDraft((current) => ({ ...current, [field]: value }));
+  };
 
   const saveProfile = async () => {
-    if (!isValidName(name) || !gender || !birthdate) {
-      Alert.alert(
-        "Complete the basics",
-        "A valid name, gender, and birthdate are required to save your profile.",
-      );
-
-      return;
-    }
-
+    const normalizedBirthdate = normalizeBirthdate(birthdate);
     const parsedHeight = heightCm ? Number(heightCm) : null;
-    if (parsedHeight !== null && (
-      !Number.isInteger(parsedHeight) || parsedHeight < 120 || parsedHeight > 230
-    )) {
-      Alert.alert("Check your height", "Height must be between 120 and 230 cm.");
+    const validHeight =
+      parsedHeight === null ||
+      (Number.isInteger(parsedHeight) &&
+        parsedHeight >= 120 &&
+        parsedHeight <= 230);
+    const newErrors = {
+      name: isValidName(name)
+        ? undefined
+        : "Enter a name with at least two characters.",
+      gender: gender ? undefined : "Choose how to describe your gender.",
+      birthdate: normalizedBirthdate
+        ? undefined
+        : "Enter a valid day, month, and four-digit year.",
+      height: validHeight
+        ? undefined
+        : "Enter a height between 120 and 230 cm.",
+    };
+    setErrors(newErrors);
 
+    if (
+      !normalizedBirthdate ||
+      newErrors.name ||
+      newErrors.gender ||
+      newErrors.height
+    )
       return;
-    }
 
-    const parsedInterests = [...new Set(
-      interests.split(",").map((interest) => interest.trim()).filter(Boolean),
-    )].slice(0, 10);
+    const parsedInterests = [
+      ...new Set(
+        [...interests, interestDraft]
+          .map((interest) => interest.trim())
+          .filter(Boolean),
+      ),
+    ].slice(0, MAX_INTERESTS);
     try {
       await updateUser.mutateAsync({
         name,
         bio: bio || null,
         gender: gender || null,
-        birthdate: birthdate || null,
+        birthdate: normalizedBirthdate,
         location: location || null,
         occupation: occupation || null,
         education: education || null,
@@ -130,7 +209,13 @@ export default function ProfileEditScreen() {
         profileCompleted: true,
         profileSkipped: false,
       });
-      router.back();
+
+      setDraft((current) => ({
+        ...current,
+        interests: current.interests === draft.interests ? parsedInterests : current.interests,
+        birthdate: current.birthdate === draft.birthdate ? normalizedBirthdate : current.birthdate,
+      }));
+      setInterestDraft((current) => (current === interestDraft ? "" : current));
     } catch (error) {
       Alert.alert(
         "Could not save profile",
@@ -139,161 +224,143 @@ export default function ProfileEditScreen() {
     }
   };
 
-  if (!user) return null;
-
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="dark" />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.container}
-      >
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.headerButton}>
-            <Ionicons name="chevron-back" size={26} color="#242424" />
-          </TouchableOpacity>
-          <Text style={styles.title}>Edit profile</Text>
-          <View style={styles.headerButton} />
-        </View>
+    <>
+      <View style={[paperStyles.sheet, styles.sheet]}>
+        <View
+          pointerEvents="none"
+          style={[paperStyles.tape, styles.tape]}
+        />
+        <Text accessibilityRole="header" style={styles.sectionTitle}>
+          The basics
+        </Text>
+        <AuthInput
+          label="Display name"
+          value={name}
+          onChangeText={(value) => changeField("name", value)}
+          maxLength={100}
+          error={errors.name}
+        />
+        <ChoiceField
+          label="Gender"
+          options={GENDER_OPTIONS}
+          value={gender}
+          onChange={(value) => changeField("gender", value)}
+          error={errors.gender}
+        />
+        <BirthdateField
+          value={birthdate}
+          onChange={(value) => changeField("birthdate", value)}
+          error={errors.birthdate}
+        />
+        <AuthInput
+          label="City · optional"
+          placeholder="Where you’re based"
+          value={location}
+          onChangeText={(value) => changeField("location", value)}
+          maxLength={100}
+        />
+        <AuthInput
+          label="Height in cm · optional"
+          value={heightCm}
+          onChangeText={(text) => changeField("heightCm", text.replace(/[^0-9]/g, ""))}
+          keyboardType="number-pad"
+          maxLength={3}
+          error={errors.height}
+        />
+      </View>
 
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Text style={styles.sectionTitle}>About you</Text>
-          <AuthInput label="Name" value={name} onChangeText={setName} maxLength={100} />
-          <AuthInput
-            label="Bio"
-            value={bio}
-            onChangeText={setBio}
-            maxLength={500}
-            multiline
-            numberOfLines={4}
-            style={styles.bioInput}
-          />
-          <ChoiceField label="Gender" options={GENDER_OPTIONS} value={gender} onChange={setGender} />
-          <AuthInput
-            label="Birthdate"
-            placeholder="YYYY-MM-DD"
-            value={birthdate}
-            onChangeText={setBirthdate}
-            maxLength={10}
-          />
-          <AuthInput label="Location" value={location} onChangeText={setLocation} maxLength={100} />
-          <AuthInput
-            label="Height (cm)"
-            value={heightCm}
-            onChangeText={setHeightCm}
-            keyboardType="number-pad"
-            maxLength={3}
-          />
+      <View style={[paperStyles.sheet, styles.sheet]}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>
+          What you’re looking for
+        </Text>
+        <ChoiceField
+          label="Dating intent · optional"
+          options={RELATIONSHIP_OPTIONS}
+          value={relationshipGoal}
+          onChange={(value) =>
+            changeField("relationshipGoal", value === relationshipGoal ? "" : value)
+          }
+        />
+      </View>
 
-          <Text style={styles.sectionTitle}>Life</Text>
-          <AuthInput label="Occupation" value={occupation} onChangeText={setOccupation} maxLength={100} />
-          <AuthInput label="Education" value={education} onChangeText={setEducation} maxLength={150} />
-          <AuthInput
-            label="Interests"
-            placeholder="Hiking, music, cooking"
-            value={interests}
-            onChangeText={setInterests}
-          />
-          <Text style={styles.helpText}>Separate interests with commas. Add up to 10.</Text>
+      <View style={[paperStyles.sheet, styles.sheet]}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>
+          Conversation starters
+        </Text>
+        <AuthInput
+          label="A little about you · optional"
+          placeholder="What could you talk about for hours?"
+          value={bio}
+          onChangeText={(value) => changeField("bio", value)}
+          maxLength={500}
+          multiline
+          numberOfLines={4}
+          style={styles.bio}
+        />
+        <InterestField
+          interests={interests}
+          draft={interestDraft}
+          onChange={(value) => changeField("interests", value)}
+          onChangeDraft={setInterestDraft}
+        />
+        <AuthInput
+          label="Occupation · optional"
+          value={occupation}
+          onChangeText={(value) => changeField("occupation", value)}
+          maxLength={100}
+        />
+        <AuthInput
+          label="Education · optional"
+          value={education}
+          onChangeText={(value) => changeField("education", value)}
+          maxLength={150}
+        />
+      </View>
 
-          <Text style={styles.sectionTitle}>Dating intent</Text>
-          <ChoiceField
-            label="Looking for"
-            options={RELATIONSHIP_OPTIONS}
-            value={relationshipGoal}
-            onChange={setRelationshipGoal}
-          />
+      <AuthButton
+        title="Save profile"
+        isLoading={updateUser.isPending}
+        onPress={() => {
+          updateUser.reset();
+          void saveProfile();
+        }}
+      />
+      {updateUser.isSuccess ? (
+        <Text accessibilityLiveRegion="polite" style={styles.subtitle}>
+          Profile saved.
+        </Text>
+      ) : null}
 
-          <AuthButton
-            title="Save profile"
-            isLoading={updateUser.isPending}
-            onPress={() => {
-              void saveProfile();
-            }}
-          />
-          <Text style={styles.sectionTitle}>Account</Text>
-          <Text style={styles.email}>{user.email}</Text>
-          {user.email && <ChangeEmailForm userId={user.id} currentEmail={user.email} />}
-          <TouchableOpacity
-            style={styles.signOutButton}
-            onPress={() => {
-              void signOut().catch((error) => {
-                Alert.alert(
-                  "Could not sign out",
-                  getSignOutErrorMessage(getErrorStatusCode(error)),
-                );
-              });
-            }}
-          >
-            <Text style={styles.signOutText}>Sign out</Text>
-          </TouchableOpacity>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      <View style={[paperStyles.sheet, styles.sheet]}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>
+          Account
+        </Text>
+        <Text style={styles.email}>{user.email}</Text>
+        {user.email && (
+          <ProfileEmailSettings userId={user.id} currentEmail={user.email} />
+        )}
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.textButton}
+          onPress={() => {
+            void signOut().catch((error) => {
+              Alert.alert(
+                "Could not sign out",
+                getSignOutErrorMessage(getErrorStatusCode(error)),
+              );
+            });
+          }}
+        >
+          <Text style={[styles.textAction, styles.signOut]}>Sign out</Text>
+        </TouchableOpacity>
+      </View>
+    </>
   );
-}
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  container: {
-    flex: 1,
-  },
-  header: {
-    alignItems: "center",
-    borderBottomColor: "#EEEEEE",
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  headerButton: {
-    alignItems: "center",
-    height: 36,
-    justifyContent: "center",
-    width: 36,
-  },
-  title: {
-    color: "#242424",
-    fontSize: 19,
-    fontWeight: "700",
-  },
-  content: {
-    padding: 22,
-    paddingBottom: 48,
-  },
-  sectionTitle: {
-    color: "#242424",
-    fontSize: 19,
-    fontWeight: "700",
-    marginBottom: 16,
-    marginTop: 12,
-  },
-  bioInput: {
-    height: 92,
-    paddingTop: 12,
-    textAlignVertical: "top",
-  },
-  helpText: {
-    color: "#777777",
-    fontSize: 12,
-    marginBottom: 18,
-    marginTop: -10,
-  },
-  email: {
-    color: "#5B5B5B",
-    marginBottom: 12,
-  },
-  signOutButton: {
-    alignItems: "center",
-    padding: 14,
-  },
-  signOutText: {
-    color: "#B42318",
-    fontSize: 15,
-    fontWeight: "600",
-  },
 });
+
+function ProfileEmailSettings({ userId, currentEmail }: { userId: string; currentEmail: string }) {
+  const focused = useIsFocused();
+
+  return focused ? <ChangeEmailForm userId={userId} currentEmail={currentEmail} /> : null;
+}

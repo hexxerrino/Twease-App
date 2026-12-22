@@ -1,5 +1,7 @@
 import { StyleSheet } from "react-native";
 
+import { editorial, palette } from "@/components/palette";
+
 export const styles = StyleSheet.create({
   overlay: {
     alignItems: "center",
@@ -13,7 +15,7 @@ export const styles = StyleSheet.create({
     zIndex: 30,
   },
   backdrop: {
-    backgroundColor: "rgba(24, 20, 28, 0.62)",
+    backgroundColor: "rgba(50, 39, 34, 0.58)",
     bottom: 0,
     left: 0,
     position: "absolute",
@@ -22,14 +24,16 @@ export const styles = StyleSheet.create({
   },
   card: {
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 26,
+    backgroundColor: palette.paper,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: palette.line,
     elevation: 10,
     maxWidth: 380,
     paddingBottom: 26,
     paddingHorizontal: 28,
     paddingTop: 32,
-    shadowColor: "#000000",
+    shadowColor: palette.shadow,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.2,
     shadowRadius: 18,
@@ -37,7 +41,7 @@ export const styles = StyleSheet.create({
   },
   iconContainer: {
     alignItems: "center",
-    backgroundColor: "#FFF0F1",
+    backgroundColor: palette.redWash,
     borderRadius: 38,
     height: 76,
     justifyContent: "center",
@@ -45,36 +49,36 @@ export const styles = StyleSheet.create({
     width: 76,
   },
   eyebrow: {
-    color: "#FF5B67",
+    color: palette.red,
     fontSize: 13,
     fontWeight: "800",
     letterSpacing: 1.3,
   },
   title: {
-    color: "#25232A",
-    fontSize: 24,
-    fontWeight: "800",
+    color: palette.ink,
+    fontSize: 27,
+    fontFamily: editorial,
     lineHeight: 30,
     marginTop: 8,
     textAlign: "center",
   },
   message: {
-    color: "#6E6E76",
+    color: palette.muted,
     lineHeight: 21,
     marginTop: 11,
     textAlign: "center",
   },
   button: {
     alignItems: "center",
-    backgroundColor: "#FF5B67",
-    borderRadius: 22,
+    backgroundColor: palette.red,
+    borderRadius: 4,
     marginTop: 24,
     paddingHorizontal: 28,
     paddingVertical: 12,
     width: "100%",
   },
   buttonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 15,
     fontWeight: "700",
   },

@@ -1,6 +1,7 @@
 // Email validation using a regular expression
 export const isValidEmail = (email: string): boolean => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
   return emailRegex.test(email);
 };
 
@@ -17,12 +18,14 @@ export const isValidName = (name: string): boolean => {
 // Username validation - alphanumeric, 3-20 characters
 export const isValidUsername = (username: string): boolean => {
   const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/;
+
   return usernameRegex.test(username);
 };
 
 // Phone number validation - simple check for now
 export const isValidPhone = (phone: string): boolean => {
   const phoneRegex = /^\+?[0-9]{10,15}$/;
+
   return phoneRegex.test(phone);
 };
 
@@ -34,6 +37,7 @@ export const isAdult = (birthdate: Date): boolean => {
     today.getMonth(),
     today.getDate()
   );
+
   return birthdate <= eighteenYearsAgo;
 };
 
@@ -54,3 +58,16 @@ export const validateForm = (
 
   return { isValid, errors };
 };
+
+export function normalizeBirthdate(value: string): string | null {
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value);
+  if (!match) return null;
+
+  const [, year, month, day] = match;
+  const iso = [year, month.padStart(2, "0"), day.padStart(2, "0")].join("-");
+  const date = new Date(`${iso}T00:00:00Z`);
+
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === iso
+    ? iso
+    : null;
+}

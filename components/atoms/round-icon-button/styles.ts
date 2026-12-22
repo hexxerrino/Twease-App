@@ -1,24 +1,21 @@
 import { StyleSheet } from "react-native";
 
+import { palette } from "@/components/palette";
+
 export const styles = StyleSheet.create({
   button: {
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 31,
+    borderRadius: 4,
     borderWidth: 1,
-    elevation: 2,
-    height: 62,
+    flexDirection: "row",
+    gap: 7,
+    minHeight: 48,
+    minWidth: 108,
+    paddingHorizontal: 16,
     justifyContent: "center",
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
-    width: 62,
+    boxShadow: "2px 3px 0px #63402a22",
   },
-  pass: {
-    borderColor: "#E1E4EA",
-  },
-  like: {
-    borderColor: "#FFD8DB",
-  },
+  pass: { backgroundColor: palette.paper, borderColor: palette.blue },
+  like: { backgroundColor: palette.red, borderColor: palette.red },
+  label: { fontWeight: "700", fontSize: 15 },
 });

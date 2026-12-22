@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
-import { TouchableOpacity } from "react-native";
+import { Text, TouchableOpacity } from "react-native";
 
 import { styles } from "./styles";
 
@@ -21,11 +21,13 @@ export function RoundIconButton({
 }: RoundIconButtonProps) {
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       style={[styles.button, variant === "like" ? styles.like : styles.pass]}
     >
-      <Ionicons name={icon} size={variant === "like" ? 31 : 34} color={color} />
+      <Ionicons name={icon} size={21} color={color} />
+      <Text style={[styles.label, { color }]}>{accessibilityLabel}</Text>
     </TouchableOpacity>
   );
 }

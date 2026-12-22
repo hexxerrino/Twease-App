@@ -10,6 +10,8 @@ import {
   Text,
   View,
 } from "react-native";
+import { PageArtwork } from "@/components/atoms/page-artwork/PageArtwork";
+import { editorial, palette } from "@/components/palette";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useMagicLink } from "@/hooks/useMagicLink";
 import { useMagicLinkConfirmation } from "@/hooks/useMagicLinkConfirmation";
@@ -140,9 +142,8 @@ export default function MagicLinkWaitingRoom() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
-      <View style={[styles.blob, styles.blobTopLeft]} />
-      <View style={[styles.blob, styles.blobBottomRight]} />
+      <StatusBar barStyle="dark-content" />
+      <PageArtwork artwork="marbled" />
 
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.content}>
@@ -165,7 +166,7 @@ export default function MagicLinkWaitingRoom() {
                       : "heart"
                 }
                 size={40}
-                color="#FF6B5E"
+                color={palette.red}
               />
             </View>
           </View>
@@ -209,7 +210,7 @@ export default function MagicLinkWaitingRoom() {
                     pressed && styles.pressedButton,
                   ]}
                 >
-                  <Ionicons name="mail-outline" size={20} color="#FF6B5E" />
+                  <Ionicons name="mail-outline" size={20} color={palette.red} />
                   <Text style={styles.primaryButtonText}>
                     {isLoading ? "Sending…" : "Resend magic link"}
                   </Text>
@@ -287,7 +288,7 @@ export default function MagicLinkWaitingRoom() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "orange",
+    backgroundColor: palette.canvas,
   },
   safeArea: {
     flex: 1,
@@ -297,23 +298,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 32,
-  },
-  blob: {
-    position: "absolute",
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.10)",
-  },
-  blobTopLeft: {
-    width: 220,
-    height: 220,
-    top: -60,
-    left: -70,
-  },
-  blobBottomRight: {
-    width: 280,
-    height: 280,
-    bottom: -90,
-    right: -80,
   },
   logoWrapper: {
     width: 100,
@@ -327,25 +311,26 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.paper,
   },
   logoCircle: {
     width: 78,
     height: 78,
-    borderRadius: 39,
-    backgroundColor: "#FFFFFF",
+    borderRadius: 6,
+    transform: [{ rotate: "-8deg" }],
+    backgroundColor: palette.paper,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#7A1E12",
+    shadowColor: palette.shadow,
     shadowOpacity: 0.25,
     shadowOffset: { width: 0, height: 6 },
     shadowRadius: 12,
     elevation: 6,
   },
   brand: {
-    fontSize: 26,
-    fontWeight: "700",
-    color: "#FFFFFF",
+    fontSize: 33,
+    fontFamily: editorial,
+    color: palette.ink,
     letterSpacing: 1,
     marginBottom: 40,
   },
@@ -356,25 +341,25 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: palette.ink,
     marginBottom: 10,
   },
   subtitle: {
     fontSize: 15,
     lineHeight: 22,
-    color: "rgba(255,255,255,0.9)",
+    color: palette.muted,
     textAlign: "center",
   },
   errorMessage: {
     fontSize: 15,
     lineHeight: 22,
-    color: "#FFFFFF",
+    color: palette.red,
     textAlign: "center",
     maxWidth: 320,
   },
   emailText: {
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: palette.ink,
   },
   dotsRow: {
     flexDirection: "row",
@@ -385,11 +370,11 @@ const styles = StyleSheet.create({
     width: 9,
     height: 9,
     borderRadius: 4.5,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.red,
   },
   hint: {
     fontSize: 13,
-    color: "rgba(255,255,255,0.75)",
+    color: palette.muted,
     textAlign: "center",
     paddingHorizontal: 20,
   },
@@ -402,8 +387,8 @@ const styles = StyleSheet.create({
   primaryButton: {
     width: "100%",
     minHeight: 52,
-    borderRadius: 26,
-    backgroundColor: "#FFFFFF",
+    borderRadius: 4,
+    backgroundColor: palette.paper,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -411,7 +396,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   primaryButtonText: {
-    color: "#FF6B5E",
+    color: palette.red,
     fontSize: 16,
     fontWeight: "700",
   },
@@ -420,13 +405,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   secondaryButtonText: {
-    color: "#FFFFFF",
+    color: palette.red,
     fontSize: 15,
     fontWeight: "700",
     textDecorationLine: "underline",
   },
   resendUnavailable: {
-    color: "rgba(255,255,255,0.8)",
+    color: palette.muted,
     fontSize: 13,
     textAlign: "center",
   },

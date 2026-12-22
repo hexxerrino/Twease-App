@@ -3,6 +3,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { palette } from "@/components/palette";
 import { QueryEnvironment } from "@/components/providers/query-environment";
 import { refetchAuth } from "@/helpers/auth";
 import { useAuthStatus } from "@/hooks/useAuthStatus";
@@ -32,6 +33,15 @@ function RootLayoutNav() {
     if (state.status !== "restoring") void SplashScreen.hideAsync();
   }, [state.status]);
 
+  // Wait to install the route guards until the session check resolves so they keep the initial URL.
+  if (state.status === "restoring") {
+    return (
+      <View style={styles.restoringContainer}>
+        <ActivityIndicator color="#FF6B5E" size="large" />
+      </View>
+    );
+  }
+
   if (state.status === "error") {
     return (
       <RestoreErrorScreen
@@ -56,12 +66,6 @@ function RootLayoutNav() {
         <Stack.Screen name="gauth-callback" />
         <Stack.Screen name="gauth-native-callback" />
       </Stack>
-
-      {state.status === "restoring" ? (
-        <View style={styles.restoringContainer}>
-          <ActivityIndicator color="#FF6B5E" size="large" />
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -80,14 +84,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   restoringContainer: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.canvas,
   },
   errorContainer: {
     flex: 1,

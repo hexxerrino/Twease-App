@@ -1,12 +1,9 @@
 import { Redirect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
+import { SafeAreaView } from "react-native-safe-area-context";
 import {
   Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -14,11 +11,17 @@ import {
 
 import AuthButton from "@/components/auth/AuthButton";
 import AuthInput from "@/components/auth/AuthInput";
+import { BirthdateField } from "@/components/molecules/birthdate-field/BirthdateField";
+import { ChoiceField } from "@/components/molecules/choice-field";
+import { FormScrollView } from "@/components/molecules/form-scroll-view/FormScrollView";
+import { paperStyles } from "@/components/palette";
+import { GENDER_OPTIONS } from "@/components/pages/profile/options";
+import { profileStyles as styles } from "@/components/pages/profile/styles";
 import {
   getErrorMessages,
   getErrorStatusCode,
 } from "@/error-messages";
-import { isValidName } from "@/helpers/validation";
+import { isValidName, normalizeBirthdate } from "@/helpers/validation";
 import { useUpdateCurrentUser } from "@/hooks/useUpdateCurrentUser";
 import { useUserFields } from "@/hooks/useUserFields";
 
@@ -35,47 +38,27 @@ export default function ProfileSetupScreen() {
   const [birthdate, setBirthdate] = useState("");
   const [errors, setErrors] = useState<{
     name?: string;
-    bio?: string;
     gender?: string;
     birthdate?: string;
   }>({});
 
-  const validateForm = () => {
-    const newErrors: {
-      name?: string;
-      bio?: string;
-      gender?: string;
-      birthdate?: string;
-    } = {};
-
-    if (!name) {
-      newErrors.name = "Name is required";
-    } else if (!isValidName(name)) {
-      newErrors.name = "Name must be at least 2 characters";
-    }
-
-    if (!gender) {
-      newErrors.gender = "Please select your gender";
-    }
-
-    if (!birthdate) {
-      newErrors.birthdate = "Birthdate is required";
-    }
-
+  const handleCompleteProfile = async () => {
+    const normalizedBirthdate = normalizeBirthdate(birthdate);
+    const newErrors = {
+      name: isValidName(name) ? undefined : "Enter a name with at least two characters.",
+      gender: gender ? undefined : "Choose how to describe your gender.",
+      birthdate: normalizedBirthdate ? undefined : "Enter a valid day, month, and four-digit year.",
+    };
     setErrors(newErrors);
 
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleCompleteProfile = async () => {
-    if (!validateForm()) return;
+    if (!normalizedBirthdate || newErrors.name || newErrors.gender) return;
 
     try {
       await updateUser.mutateAsync({
         name,
         bio,
         gender,
-        birthdate,
+        birthdate: normalizedBirthdate,
         profileCompleted: true,
         profileSkipped: false,
       });
@@ -88,98 +71,56 @@ export default function ProfileSetupScreen() {
     }
   };
 
-  const genderOptions = [
-    { label: "Male", value: "male" },
-    { label: "Female", value: "female" },
-    { label: "Non-binary", value: "non-binary" },
-    { label: "Prefer not to say", value: "not-specified" },
-  ];
-
   if (user?.profileCompleted || user?.profileSkipped) {
     return <Redirect href="/" />;
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 50 : 0}
-    >
+    <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Complete Your Profile</Text>
-          <Text style={styles.subtitle}>Let others know about you</Text>
+      <FormScrollView contentContainerStyle={styles.content}>
+        <View style={styles.intro}>
+          <Text accessibilityRole="header" style={paperStyles.heading}>Make it yours</Text>
+          <Text style={styles.subtitle}>Add the basics to start your dating profile.</Text>
         </View>
-
-        <View style={styles.form}>
+        <View style={[paperStyles.sheet, styles.sheet]}>
+          <View pointerEvents="none" style={[paperStyles.tape, styles.tape]} />
+          <Text accessibilityRole="header" style={styles.sectionTitle}>The basics</Text>
           <AuthInput
-            label="Full Name"
-            placeholder="Enter your full name"
+            label="Display name"
+            placeholder="The name you go by"
             value={name}
             onChangeText={setName}
             error={errors.name}
-            icon="person-outline"
+            maxLength={100}
           />
-
-          <View style={styles.genderContainer}>
-            <Text style={styles.genderLabel}>Gender</Text>
-            <View style={styles.genderOptions}>
-              {genderOptions.map((option) => (
-                <TouchableOpacity
-                  key={option.value}
-                  style={[
-                    styles.genderOption,
-                    gender === option.value && styles.selectedGenderOption,
-                  ]}
-                  onPress={() => setGender(option.value)}
-                >
-                  <Text
-                    style={[
-                      styles.genderOptionText,
-                      gender === option.value &&
-                        styles.selectedGenderOptionText,
-                    ]}
-                  >
-                    {option.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            {errors.gender && (
-              <Text style={styles.errorText}>{errors.gender}</Text>
-            )}
-          </View>
-
-          <AuthInput
-            label="Date of Birth"
-            placeholder="YYYY-MM-DD"
-            value={birthdate}
-            onChangeText={setBirthdate}
-            error={errors.birthdate}
-            icon="calendar-outline"
-            keyboardType="numbers-and-punctuation"
+          <ChoiceField
+            label="Gender"
+            options={GENDER_OPTIONS}
+            value={gender}
+            onChange={setGender}
+            error={errors.gender}
           />
-
+          <BirthdateField value={birthdate} onChange={setBirthdate} error={errors.birthdate} />
           <AuthInput
-            label="Bio"
-            placeholder="Tell us about yourself..."
+            label="A little about you · optional"
+            placeholder="What would your ideal Sunday look like?"
             value={bio}
             onChangeText={setBio}
+            maxLength={500}
             multiline
             numberOfLines={4}
-            style={styles.bioInput}
+            style={styles.bio}
           />
-
           <AuthButton
-            title="Complete Profile"
+            title="Complete profile"
             onPress={handleCompleteProfile}
             isLoading={updateUser.isPending}
-            disabled={!name || !gender || !birthdate}
           />
-
           <TouchableOpacity
-            style={styles.skipButton}
+            accessibilityRole="button"
+            disabled={updateUser.isPending}
+            style={styles.textButton}
             onPress={async () => {
               try {
                 // Mark profile as skipped but not completed
@@ -196,92 +137,10 @@ export default function ProfileSetupScreen() {
               }
             }}
           >
-            <Text style={styles.skipButtonText}>Skip for now</Text>
+            <Text style={styles.textAction}>Skip for now</Text>
           </TouchableOpacity>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </FormScrollView>
+    </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  scrollContent: {
-    flexGrow: 1,
-    padding: 24,
-  },
-  header: {
-    alignItems: "center",
-    marginTop: 40,
-    marginBottom: 30,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: "#333333",
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: "#666666",
-  },
-  form: {
-    marginBottom: 24,
-  },
-  genderContainer: {
-    marginBottom: 16,
-  },
-  genderLabel: {
-    fontSize: 14,
-    fontWeight: "500",
-    marginBottom: 6,
-    color: "#333333",
-  },
-  genderOptions: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    marginHorizontal: -4,
-  },
-  genderOption: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#E0E0E0",
-    marginHorizontal: 4,
-    marginBottom: 8,
-  },
-  selectedGenderOption: {
-    backgroundColor: "#FF6B6B",
-    borderColor: "#FF6B6B",
-  },
-  genderOptionText: {
-    color: "#666666",
-    fontSize: 14,
-  },
-  selectedGenderOptionText: {
-    color: "#FFFFFF",
-    fontWeight: "500",
-  },
-  bioInput: {
-    height: 100,
-    textAlignVertical: "top",
-    paddingTop: 12,
-  },
-  skipButton: {
-    alignItems: "center",
-    padding: 12,
-  },
-  skipButtonText: {
-    color: "#666666",
-    fontSize: 14,
-  },
-  errorText: {
-    color: "#FF3B30",
-    fontSize: 12,
-    marginTop: 4,
-  },
-});
