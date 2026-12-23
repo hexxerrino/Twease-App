@@ -110,7 +110,8 @@ export function ConversationScreen({ id }: { id: string }) {
   const conversation = history.data?.pages[0]?.conversation;
   const peerName = conversation?.peerName ?? "Conversation";
   const peerId = conversation?.peerId;
-  const readThrough = conversation?.readThrough ?? 0;
+  const readThroughSequence = conversation?.readThroughSequence ?? 0;
+  const peerReadThroughSequence = conversation?.peerReadThroughSequence ?? 0;
   const failedMessage = send.isError ? send.variables : undefined;
   const messages = useMemo(() => {
     const loaded = history.data?.pages.flatMap((page) => page.messages) ?? [];
@@ -122,9 +123,9 @@ export function ConversationScreen({ id }: { id: string }) {
       createdAt: new Date(message.createdAt * 1000),
       user: { _id: message.senderId },
       sent: message.senderId === user?.id,
-      received: message.senderId === user?.id && message.id <= (conversation?.peerReadThrough ?? 0),
+      received: message.senderId === user?.id && message.senderSequence <= peerReadThroughSequence,
     }));
-  }, [history.data, user?.id, conversation?.peerReadThrough]);
+  }, [history.data, user?.id, peerReadThroughSequence]);
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: ViewToken<IMessage>[] }) => {
     const visibleIds = viewableItems
       .filter(({ item }) => item.user._id === peerId)
@@ -132,10 +133,18 @@ export function ConversationScreen({ id }: { id: string }) {
 
     setVisibleThrough(Math.max(0, ...visibleIds));
   }, [peerId]);
+  const visibleSequence = useMemo(() => {
+    for (const page of history.data?.pages ?? []) {
+      const message = page.messages.find((item) => item.id === visibleThrough);
+      if (message) return message.senderSequence;
+    }
+
+    return 0;
+  }, [history.data, visibleThrough]);
 
   useEffect(() => {
-    if (isFocused && appFocused && visibleThrough > readThrough) markRead(visibleThrough);
-  }, [isFocused, appFocused, visibleThrough, readThrough, markRead]);
+    if (isFocused && appFocused && visibleSequence > readThroughSequence) markRead(visibleSequence);
+  }, [isFocused, appFocused, readThroughSequence, visibleSequence, markRead]);
 
   return (
     <SafeAreaView

@@ -54,15 +54,15 @@ export function useReadConversation(id: string) {
   const queryKey = conversationMessagesKey(id);
 
   return useMutation({
-    mutationFn: (through: number) => markConversationRead(id, through),
-    onSuccess: (_result, through) => {
+    mutationFn: (throughSequence: number) => markConversationRead(id, throughSequence),
+    onSuccess: (_result, throughSequence) => {
       queryClient.setQueryData<InfiniteData<MessagePage>>(queryKey, (data) => data && ({
         ...data,
         pages: data.pages.map((page) => ({
           ...page,
           conversation: {
             ...page.conversation,
-            readThrough: Math.max(page.conversation.readThrough, through),
+            readThroughSequence: Math.max(page.conversation.readThroughSequence, throughSequence),
           },
         })),
       }));
