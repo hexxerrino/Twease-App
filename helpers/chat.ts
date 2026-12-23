@@ -5,8 +5,8 @@ export interface Conversation {
   createdAt: number;
   peerId: string;
   peerName: string;
-  readThrough: number;
-  peerReadThrough: number;
+  readThroughSequence: number;
+  peerReadThroughSequence: number;
 }
 
 export interface ConversationSummary extends Conversation {
@@ -19,6 +19,7 @@ export interface ConversationSummary extends Conversation {
 export interface ChatMessage {
   id: number;
   senderId: string;
+  senderSequence: number;
   clientId: string;
   text: string;
   createdAt: number;
@@ -66,10 +67,10 @@ export async function sendMessage(id: string, message: OutgoingMessage) {
   return result.message;
 }
 
-export async function markConversationRead(id: string, through: number) {
+export async function markConversationRead(id: string, throughSequence: number) {
   const response = await authApiFetch(`/api/conversations/${encodeURIComponent(id)}/read`, {
     method: "POST",
-    body: JSON.stringify({ through }),
+    body: JSON.stringify({ throughSequence }),
   });
   if (!response.ok) throw responseError(response);
 }
