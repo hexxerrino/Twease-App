@@ -2,6 +2,10 @@
 
 Twease is a dating app for browsing profiles, making mutual matches, and chatting. The web and native clients share an Expo, React Native, and TypeScript codebase. Expo Router organizes the screens, and TanStack Query manages server data for profiles, likes, matches, and conversations.
 
+## Android build setup
+
+Before running Android prebuild or building the Android app, place the Firebase configuration for `com.hexxerrino.twease` at `./google-services.json`. Build jobs need that file in the project root too. The tracked [example configuration](google-services.example.json) shows its structure with placeholder values.
+
 ## Discovery deck
 
 The [deck hook](hooks/useProfileDeck.ts) starts with two profiles so it can display the first card and prepare the next one after a small initial response. A single fetch loop then refills the buffer in progressively larger batches. Requests exclude profiles already buffered or involved in unresolved swipes. The API also filters out recorded swipes, so the two layers cover both local and persisted state.

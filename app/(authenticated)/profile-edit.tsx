@@ -25,6 +25,7 @@ import {
   GENDER_OPTIONS,
   RELATIONSHIP_OPTIONS,
 } from "@/components/pages/profile/options";
+import { ProfilePhotos } from "@/components/pages/profile/ProfilePhotos";
 import { profileStyles as styles } from "@/components/pages/profile/styles";
 import { palette, paperStyles } from "@/components/palette";
 import { getErrorMessages, getErrorStatusCode } from "@/error-messages";
@@ -206,8 +207,6 @@ const ProfileEditForm = memo(function ProfileEditForm({ user }: { user: ProfileU
         relationshipGoal: relationshipGoal || null,
         heightCm: parsedHeight,
         interests: parsedInterests,
-        profileCompleted: true,
-        profileSkipped: false,
       });
 
       setDraft((current) => ({
@@ -226,6 +225,7 @@ const ProfileEditForm = memo(function ProfileEditForm({ user }: { user: ProfileU
 
   return (
     <>
+      <ProfilePhotos userId={user.id} />
       <View style={[paperStyles.sheet, styles.sheet]}>
         <View
           pointerEvents="none"

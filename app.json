@@ -36,6 +36,14 @@
       "expo-router",
       ["expo-notifications", { "defaultChannel": "inbox" }],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Twease to access photos you choose for your profile.",
+          "cameraPermission": "Allow Twease to use your camera to take a profile photo.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
