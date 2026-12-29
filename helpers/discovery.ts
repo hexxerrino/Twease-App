@@ -12,6 +12,7 @@ export interface Profile {
   relationshipGoal: string | null;
   heightCm: number | null;
   interests: string[];
+  photoKeys?: string[];
 }
 
 export interface Swipe {

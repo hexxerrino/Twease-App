@@ -23,16 +23,10 @@ import type {
 } from "@/helpers/discovery";
 
 import { styles } from "./styles";
+import { ProfileCardPhotos } from "./ProfileCardPhotos";
 import { CrumpledPaper, PaperCreases, SwipeCheck } from "./SwipeArtwork";
 
-const ACCENT_COLORS = [palette.redWash, palette.blueWash, "#E4DDC1", "#ECD2AA"];
 type Direction = Swipe["direction"];
-
-function getAccentColor(id: string): string {
-  const index = [...id].reduce((total, character) => total + character.charCodeAt(0), 0);
-
-  return ACCENT_COLORS[index % ACCENT_COLORS.length];
-}
 
 function formatRelationshipGoal(value: string | null): string | null {
   if (!value) return null;
@@ -211,24 +205,7 @@ export function ProfileCard({
         {!underlay ? <View pointerEvents="none" style={[paperStyles.tape, styles.tape]} /> : null}
         <View style={[paperStyles.sheet, styles.card, underlay && styles.underlayCard]}>
           <Animated.ScrollView style={{ opacity: contentOpacity }} contentContainerStyle={styles.details}>
-            <View
-              aria-hidden
-              importantForAccessibility="no-hide-descendants"
-              style={[styles.hero, { backgroundColor: getAccentColor(profile.id) }]}
-            >
-              <View style={styles.paint} />
-              <View style={styles.photoCorner} />
-              <View style={[styles.photoCorner, styles.bottomCorner]} />
-              <Text style={styles.initials}>{[...profile.name.trim()][0]?.toLocaleUpperCase()}</Text>
-              <View style={styles.postmark}>
-                <Ionicons name="heart-outline" size={27} color={palette.red} />
-              </View>
-              <View style={styles.postmarkLines}>
-                <View style={styles.postmarkLine} />
-                <View style={styles.postmarkLine} />
-                <View style={styles.postmarkLine} />
-              </View>
-            </View>
+            <ProfileCardPhotos profile={profile} />
             <Text accessibilityRole="header" style={styles.name}>{profile.name}, {profile.age}</Text>
             {profile.location ? (
               <Text style={styles.detailLine}>

@@ -11,7 +11,7 @@ import { useAndroidPushNotifications } from "@/hooks/useAndroidPushNotifications
 import { useDesktopBoard } from "@/hooks/useDesktopBoard";
 import { useUserFields } from "@/hooks/useUserFields";
 
-const PROFILE_STATUS_FIELDS = ["profileCompleted", "profileSkipped"] as const;
+const PROFILE_STATUS_FIELDS = ["profileCompleted"] as const;
 const isWeb = Platform.OS === "web";
 
 function ProfileEditPreload() {
@@ -53,7 +53,7 @@ export default function AuthenticatedLayout() {
     [theme],
   );
   const { data: user } = useUserFields(PROFILE_STATUS_FIELDS);
-  const profileReady = Boolean(user?.profileCompleted || user?.profileSkipped);
+  const profileReady = Boolean(user?.profileCompleted);
   const showMenu = desktop && profileReady;
 
   return (
@@ -88,6 +88,7 @@ export default function AuthenticatedLayout() {
                 </Stack.Protected>
                 <Stack.Protected guard={!profileReady}>
                   <Stack.Screen name="profile-setup" />
+                  <Stack.Screen name="profile-setup-details" />
                 </Stack.Protected>
               </Stack>
               {profileReady ? <ProfileEditPreload /> : null}
