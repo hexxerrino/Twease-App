@@ -12,6 +12,7 @@ import { ChoiceField } from "@/components/molecules/choice-field";
 import { FormScrollView } from "@/components/molecules/form-scroll-view/FormScrollView";
 import { palette, paperStyles } from "@/components/palette";
 import { GENDER_OPTIONS } from "@/components/pages/profile/options";
+import { ProfileSetupSignOut } from "@/components/pages/profile/ProfileSetupSignOut";
 import { profileStyles as styles } from "@/components/pages/profile/styles";
 import { getErrorMessages, getErrorStatusCode } from "@/error-messages";
 import type { User } from "@/helpers/user";
@@ -60,6 +61,7 @@ export default function ProfileSetupDetailsScreen() {
             <AuthButton title="Back to photos" variant="outline" onPress={backToPhotos} />
           </View>
         ) : <ScreenSkeleton label="Checking your photos" shape="form" />}
+        <ProfileSetupSignOut />
       </FormScrollView>
     </SafeAreaView>
   );

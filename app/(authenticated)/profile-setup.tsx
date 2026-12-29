@@ -7,6 +7,7 @@ import { ScreenSkeleton } from "@/components/atoms/screen-skeleton/ScreenSkeleto
 import { FormScrollView } from "@/components/molecules/form-scroll-view/FormScrollView";
 import { paperStyles } from "@/components/palette";
 import { ProfilePhotos } from "@/components/pages/profile/ProfilePhotos";
+import { ProfileSetupSignOut } from "@/components/pages/profile/ProfileSetupSignOut";
 import { profileStyles as styles } from "@/components/pages/profile/styles";
 import { useUserFields } from "@/hooks/useUserFields";
 
@@ -32,6 +33,7 @@ export default function ProfileSetupScreen() {
             onContinue={() => router.push("/profile-setup-details")}
           />
         ) : <ScreenSkeleton label="Loading your profile" shape="form" />}
+        <ProfileSetupSignOut />
       </FormScrollView>
     </SafeAreaView>
   );
